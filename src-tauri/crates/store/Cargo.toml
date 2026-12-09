@@ -1,0 +1,13 @@
+[package]
+name = "reflect-store"
+version = "0.1.0"
+edition = "2024"
+
+[dev-dependencies]
+tokio = {workspace = true}
+
+[dependencies]
+reflect-core = {workspace = true}
+sqlx = {workspace = true}
+uuid = {workspace = true}
+jiff = {workspace = true}
