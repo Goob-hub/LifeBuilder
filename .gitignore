@@ -53,4 +53,9 @@ pids
 debug.log
 TODO.md
 .aider*
+.claude
+.agents
 CLAUDE.md
+GLOSSARY.md
+docs
+skills-lock.json

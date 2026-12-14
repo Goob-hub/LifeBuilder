@@ -1,13 +1,15 @@
 use thiserror::Error;
+use uuid::Uuid;
+use std::error::Error;
 
 #[derive(Error, Debug)]
 pub enum CoreError {
     #[error("Could not validate resource.")]
-    Validation(String),
+    Validation {field: String, rule: String},
 
     #[error("Error with creating resource in database.")]
-    Storage(Box<dyn std::error::Error + Send + Sync>), 
+    Storage(#[source] Box<dyn Error + Send + Sync>), 
     
     #[error("Could not find resource.")]   
-    NotFound,
+    NotFound {entity: String, id: Uuid},
 }
