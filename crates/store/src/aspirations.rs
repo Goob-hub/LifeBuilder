@@ -1,7 +1,9 @@
-use std::error::Error;
-use sqlx::SqlitePool;
+use reflect_core::error::storage_err;
+use sqlx::{SqlitePool, query, query_as};
 use reflect_core::aspirations::{Aspiration, AspirationRepo};
 use reflect_core::error::CoreError::{self};
+
+use crate::convert::timestamp_to_sql;
 
 #[derive(sqlx::FromRow)]
 struct AspirationRow {
@@ -14,13 +16,16 @@ struct AspirationRow {
     archived_at: Option<String>,
 }
 
-struct PoolClone {
+pub struct SqliteAspirationRepo {
     pool: SqlitePool
 }
 
-/// Helper function to structure storage errors
-fn storage_err<Err: Error + Send + Sync + 'static>(err: Err) -> CoreError {
-    CoreError::Storage(Box::new(err))
+impl SqliteAspirationRepo {
+    pub fn new(pool: SqlitePool) -> Self { 
+        Self { 
+            pool 
+        } 
+    }
 }
 
 impl TryFrom<AspirationRow> for Aspiration {
@@ -41,21 +46,61 @@ impl TryFrom<AspirationRow> for Aspiration {
     }
 } 
 
-// TODO: Implement
-impl AspirationRepo for Aspiration{
-    async fn insert(aspiration: &Aspiration) -> Result<Aspiration, CoreError> {
-        
+impl AspirationRepo for SqliteAspirationRepo {
+
+    async fn insert(&self, aspiration: &Aspiration) -> Result<(), CoreError> {
+        query("INSERT INTO aspirations (id, title, description, created_at, updated_at, deleted_at, archived_at) VALUES ($1, $2, $3, $4, $5, $6, $7)")
+            .bind(aspiration.id.to_string())
+            .bind(aspiration.title.to_string())
+            .bind(aspiration.description.as_deref().map(|s| s))
+            .bind(timestamp_to_sql(aspiration.created_at))
+            .bind(timestamp_to_sql(aspiration.updated_at))
+            .bind(aspiration.deleted_at.map(timestamp_to_sql))
+            .bind(aspiration.archived_at.map(timestamp_to_sql))
+            .execute(&self.pool)
+            .await
+            .map_err(storage_err)?;
+
+        Ok(())
     }
 
-    async fn get(id: uuid::Uuid) -> Result<Option<Aspiration>, CoreError> {
-        
+    async fn save(&self, aspiration: &Aspiration) -> Result<(), CoreError> {
+        let res = query("UPDATE aspirations SET title = $1, description = $2, updated_at = $3, deleted_at = $4, archived_at = $5 WHERE id = $6")
+            .bind(aspiration.title.to_string())
+            .bind(aspiration.description.as_deref().map(|s| s))
+            .bind(timestamp_to_sql(aspiration.updated_at))
+            .bind(aspiration.deleted_at.map(timestamp_to_sql))
+            .bind(aspiration.archived_at.map(timestamp_to_sql))
+            .bind(aspiration.id.to_string())
+            .execute(&self.pool)
+            .await
+            .map_err(storage_err)?;
+
+        if res.rows_affected() == 0 {
+            return Err(CoreError::NotFound { entity: "aspiration".to_string(), id: aspiration.id });
+        }
+
+        Ok(())
     }
 
-    async fn list() -> Result<Vec<Aspiration>, CoreError> {
-        
+    async fn get(&self, id: uuid::Uuid) -> Result<Option<Aspiration>, CoreError> {
+        let res = query_as::<_, AspirationRow>("SELECT * FROM aspirations WHERE id = ? AND deleted_at IS NULL")
+            .bind(id.to_string())
+            .fetch_optional(&self.pool) 
+            .await
+            .map_err(storage_err)?;
+
+        res.map(Aspiration::try_from).transpose()
     }
 
-    async fn save(aspiration: &Aspiration) -> impl Future<Output = Result<Aspiration, CoreError>> + Send {
-        
+    //TODO: Decide on how to handle limiting number of returned values from list
+    async fn list(&self) -> Result<Vec<Aspiration>, CoreError> {
+        let res = query_as::<_, AspirationRow>("SELECT * FROM aspirations WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC")
+            .fetch_all(&self.pool)
+            .await
+            .map_err(storage_err)?;
+
+        res.into_iter().map(|row| Aspiration::try_from(row)).collect()
     }
+
 }

@@ -13,3 +13,8 @@ pub enum CoreError {
     #[error("Could not find resource.")]   
     NotFound {entity: String, id: Uuid},
 }
+
+/// Helper function to structure storage errors
+pub fn storage_err<Err: Error + Send + Sync + 'static>(err: Err) -> CoreError {
+    CoreError::Storage(Box::new(err))
+}

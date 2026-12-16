@@ -21,14 +21,16 @@ pub fn validate_title(title: String) -> Result<String, CoreError> {
 }
 
 /// Validates description length. Rejects inputs that are too long but accepts empty descriptions.
-pub fn validate_description(desc: String) -> Result<String, CoreError> {
+pub fn validate_description(desc: String) -> Result<Option<String>, CoreError> {
     let trimmed_desc = String::from(desc.trim());
 
     if trimmed_desc.chars().count() > DESCRIPTION_MAX {
         return Err(CoreError::Validation { 
             field: String::from("Description"), rule: String::from("Description is too long. Must not be over 2000 characters in length.") 
         });
+    } else if trimmed_desc.chars().count() == 0 {
+        return Ok(None)
     }
 
-    Ok(trimmed_desc)
+    Ok(Some(trimmed_desc))
 }

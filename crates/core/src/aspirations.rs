@@ -15,7 +15,7 @@ pub struct CreateAspiration {
 /// What the frontend will send to update an aspiration
 pub struct UpdateAspiration {
     title: Option<String>,
-    description: Option<String>,
+    description: Option<Option<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)] 
@@ -31,20 +31,16 @@ pub struct Aspiration {
 }
 
 pub trait AspirationRepo {
-    fn insert(aspiration: &Aspiration) -> impl Future<Output = Result<Aspiration, CoreError>> + Send;
-    fn save(aspiration: &Aspiration) -> impl Future<Output = Result<Aspiration, CoreError>> + Send;
-    fn get(id: Uuid) -> impl Future<Output = Result<Option<Aspiration>, CoreError>> + Send;
-    fn list() -> impl Future<Output = Result<Vec<Aspiration>, CoreError>> + Send;
+    fn insert(&self, aspiration: &Aspiration) -> impl Future<Output = Result<(), CoreError>> + Send;
+    fn save(&self, aspiration: &Aspiration) -> impl Future<Output = Result<(), CoreError>> + Send;
+    fn get(&self, id: Uuid) -> impl Future<Output = Result<Option<Aspiration>, CoreError>> + Send;
+    fn list(&self) -> impl Future<Output = Result<Vec<Aspiration>, CoreError>> + Send;
 }
 
 impl Aspiration {
     pub fn create(aspiration_data: CreateAspiration, id: Uuid, now: Timestamp) -> Result<Self, CoreError> {
         let validated_title = validate_title(aspiration_data.title)?;
-        let validated_desc = if let Some(desc) = aspiration_data.description { 
-            Some(validate_description(desc)?)
-        } else {
-            None
-        };
+        let validated_desc = aspiration_data.description.map(validate_description).transpose()?.flatten();
 
         let aspiration = Aspiration {
             id: id,
@@ -65,10 +61,12 @@ impl Aspiration {
             self.title = new_title;
         } 
 
-        if let Some(desc) = aspiration_data.description { 
-            let new_desc = validate_description(desc)?;
-            self.title = new_desc;
-        } 
+        if let Some(desc) = aspiration_data.description {
+            self.description = match desc {
+                Some(text) => validate_description(text)?,
+                None => None,
+            };
+        }
 
         self.updated_at = now;
 
@@ -108,6 +106,6 @@ mod tests {
 
         let aspiration = Aspiration::create(aspiration_data, Uuid::now_v7(), Timestamp::now());
 
-        assert!(!aspiration.is_err())
+        assert!(aspiration.is_err())
     }
 }

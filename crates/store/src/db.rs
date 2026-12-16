@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use sqlx::{Error, Pool, Sqlite, SqlitePool, sqlite::{SqliteConnectOptions, SqliteJournalMode::Wal, SqlitePoolOptions, SqliteSynchronous}};
+use sqlx::{Error, SqlitePool, sqlite::{SqliteConnectOptions, SqliteJournalMode::Wal, SqlitePoolOptions, SqliteSynchronous}};
 
 pub async fn connect(path: &Path ) -> Result<SqlitePool, Error> {
     let opt = SqliteConnectOptions::new()
@@ -15,6 +15,6 @@ pub async fn connect(path: &Path ) -> Result<SqlitePool, Error> {
         .await
 }
 
-pub async fn migrate(pool: &Pool<Sqlite>) {
-    sqlx::migrate!().run(pool).await;
+pub async fn migrate(pool: &SqlitePool) ->  Result<(), sqlx::migrate::MigrateError>{
+    sqlx::migrate!().run(pool).await
 }
