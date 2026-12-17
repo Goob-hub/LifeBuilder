@@ -13,6 +13,8 @@ pub struct CreateAspiration {
 }
 
 /// What the frontend will send to update an aspiration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpdateAspiration {
     title: Option<String>,
     description: Option<Option<String>>,
@@ -31,10 +33,10 @@ pub struct Aspiration {
 }
 
 pub trait AspirationRepo {
-    fn insert(&self, aspiration: &Aspiration) -> impl Future<Output = Result<(), CoreError>> + Send;
-    fn save(&self, aspiration: &Aspiration) -> impl Future<Output = Result<(), CoreError>> + Send;
-    fn get(&self, id: Uuid) -> impl Future<Output = Result<Option<Aspiration>, CoreError>> + Send;
     fn list(&self) -> impl Future<Output = Result<Vec<Aspiration>, CoreError>> + Send;
+    fn get(&self, id: Uuid) -> impl Future<Output = Result<Option<Aspiration>, CoreError>> + Send;
+    fn insert(&self, aspiration: &Aspiration) -> impl Future<Output = Result<(), CoreError>> + Send;
+    fn update(&self, aspiration: &Aspiration) -> impl Future<Output = Result<(), CoreError>> + Send;
 }
 
 impl Aspiration {

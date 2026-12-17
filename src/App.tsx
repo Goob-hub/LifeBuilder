@@ -7,11 +7,6 @@ function App() {
   const [greetMsg, setGreetMsg] = useState("");
   const [name, setName] = useState("");
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
-
   return (
     <main className="container">
       <h1>Welcome to Tauri + React</h1>
@@ -33,7 +28,6 @@ function App() {
         className="row"
         onSubmit={(e) => {
           e.preventDefault();
-          greet();
         }}
       >
         <input

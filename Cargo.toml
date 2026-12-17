@@ -1,7 +1,8 @@
 [workspace]
 members = [
     "crates/core",
-    "crates/store"
+    "crates/store",
+    "src-tauri"
 ]
 resolver = "3"
 

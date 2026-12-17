@@ -64,7 +64,7 @@ impl AspirationRepo for SqliteAspirationRepo {
         Ok(())
     }
 
-    async fn save(&self, aspiration: &Aspiration) -> Result<(), CoreError> {
+    async fn update(&self, aspiration: &Aspiration) -> Result<(), CoreError> {
         let res = query("UPDATE aspirations SET title = $1, description = $2, updated_at = $3, deleted_at = $4, archived_at = $5 WHERE id = $6")
             .bind(aspiration.title.to_string())
             .bind(aspiration.description.as_deref().map(|s| s))
