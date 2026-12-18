@@ -10,6 +10,8 @@ resolver = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2.0.21"
+strum = "0.28"
+strum_macros = "0.28"
 uuid = { version = "1.29.3", features = ["serde", "v5", "v7"] }
 jiff = { version = "1.1.1", features = ["serde"] }
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }

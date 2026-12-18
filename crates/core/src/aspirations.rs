@@ -33,7 +33,7 @@ pub struct Aspiration {
 }
 
 pub trait AspirationRepo {
-    fn list(&self) -> impl Future<Output = Result<Vec<Aspiration>, CoreError>> + Send;
+    fn list(&self, include_archived: bool) -> impl Future<Output = Result<Vec<Aspiration>, CoreError>> + Send;
     fn get(&self, id: Uuid) -> impl Future<Output = Result<Option<Aspiration>, CoreError>> + Send;
     fn insert(&self, aspiration: &Aspiration) -> impl Future<Output = Result<(), CoreError>> + Send;
     fn update(&self, aspiration: &Aspiration) -> impl Future<Output = Result<(), CoreError>> + Send;
@@ -97,17 +97,73 @@ mod tests {
     use jiff::{Timestamp};
     use uuid::{Uuid};
     
-    use crate::aspirations::{Aspiration, CreateAspiration};
-    
-    #[test]
-    fn create_aspiration_test() {
-        let aspiration_data = CreateAspiration {
-            title: String::from(""),
-            description: Some(String::from("hello")),
+    use crate::{aspirations::{Aspiration, CreateAspiration}, error::CoreError, validation::{DESCRIPTION_MAX, TITLE_MAX}};
+
+    fn create_with_title(title: &str) -> Result<Aspiration, CoreError> {
+        let aspiration = CreateAspiration {
+            title: title.to_string(),
+            description: Some("hello".to_string())
         };
 
-        let aspiration = Aspiration::create(aspiration_data, Uuid::now_v7(), Timestamp::now());
+        Aspiration::create(aspiration, Uuid::now_v7(), Timestamp::now())
+    }
 
-        assert!(aspiration.is_err())
+    fn create_with_desc(desc: Option<&str>) -> Result<Aspiration, CoreError> {
+
+        let aspiration = CreateAspiration {
+            title: "hello".to_string(),
+            description: desc.map(|d| d.to_string())
+        };
+        
+        Aspiration::create(aspiration, Uuid::now_v7(), Timestamp::now())
+    }
+
+    #[test]
+    fn create_test() {
+        let aspiration = create_with_title("hi");
+
+        assert!(aspiration.is_ok());
+    }
+    
+    #[test]
+    fn empty_title_test() {
+        let empty_title = create_with_title("");
+        
+        assert!(empty_title.is_err());
+    }
+    
+    #[test]
+    fn white_space_title_test() {
+        let white_space = create_with_title("    ");
+
+        assert!(white_space.is_err());
+    }
+    
+    #[test]
+    fn title_length_test() {
+        let too_long = create_with_title(&"h".repeat(TITLE_MAX + 1));
+        
+        assert!(too_long.is_err());
+    }
+    
+    #[test]
+    fn multibyte_char_test() {
+        let multibyte_chars = create_with_title(&"é".repeat(TITLE_MAX));
+
+        assert!(multibyte_chars.is_ok());
+    }
+
+    #[test]
+    fn description_length_test() {
+        let too_long = create_with_desc(Some(&"h".repeat(DESCRIPTION_MAX + 1)));
+
+        assert!(too_long.is_err());
+    }
+
+    #[test]
+    fn empty_description_test() {
+        let empty_description = create_with_desc(None);
+        
+        assert!(empty_description.is_ok());
     }
 }

@@ -20,6 +20,7 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 reflect-core = { workspace = true }
 reflect-store = { workspace = true }
+strum = "0.28.0"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -10,7 +10,7 @@ pub async fn connect(path: &Path ) -> Result<SqlitePool, Error> {
         .synchronous(SqliteSynchronous::Normal);
 
     SqlitePoolOptions::new()
-        .max_connections(5)
+        .max_connections(1)
         .connect_with(opt)
         .await
 }

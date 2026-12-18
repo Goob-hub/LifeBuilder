@@ -16,8 +16,8 @@ pub async fn create_aspiration(repo: State<'_, SqliteAspirationRepo>, input: Cre
 }
 
 #[tauri::command]
-pub async fn list_aspirations(repo: State<'_, SqliteAspirationRepo>) -> Result<Vec<Aspiration>, CommandError> {
-    let list = repo.list().await?;
+pub async fn list_aspirations(repo: State<'_, SqliteAspirationRepo>, include_archived: bool) -> Result<Vec<Aspiration>, CommandError> {
+    let list = repo.list(include_archived).await?;
 
     Ok(list)
 }

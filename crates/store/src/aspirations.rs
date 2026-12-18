@@ -1,4 +1,4 @@
-use reflect_core::error::storage_err;
+use reflect_core::error::{EntityType, storage_err};
 use sqlx::{SqlitePool, query, query_as};
 use reflect_core::aspirations::{Aspiration, AspirationRepo};
 use reflect_core::error::CoreError::{self};
@@ -77,7 +77,7 @@ impl AspirationRepo for SqliteAspirationRepo {
             .map_err(storage_err)?;
 
         if res.rows_affected() == 0 {
-            return Err(CoreError::NotFound { entity: "aspiration".to_string(), id: aspiration.id });
+            return Err(CoreError::NotFound { entity: EntityType::Aspiration, id: aspiration.id });
         }
 
         Ok(())
@@ -94,8 +94,14 @@ impl AspirationRepo for SqliteAspirationRepo {
     }
 
     //TODO: Decide on how to handle limiting number of returned values from list
-    async fn list(&self) -> Result<Vec<Aspiration>, CoreError> {
-        let res = query_as::<_, AspirationRow>("SELECT * FROM aspirations WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC")
+    async fn list(&self, include_archived: bool) -> Result<Vec<Aspiration>, CoreError> {
+        let sql_query = if include_archived == true {
+            "SELECT * FROM aspirations WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC, -archived_at DESC"
+        } else {
+            "SELECT * FROM aspirations WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY created_at DESC, id DESC"
+        };
+
+        let res = query_as::<_, AspirationRow>(sql_query)
             .fetch_all(&self.pool)
             .await
             .map_err(storage_err)?;

@@ -1,7 +1,7 @@
-use crate::error::CoreError;
+use crate::error::{CoreError, ValidationRule};
 
-const TITLE_MAX: usize = 120;
-const DESCRIPTION_MAX: usize = 2000;
+pub const TITLE_MAX: usize = 120;
+pub const DESCRIPTION_MAX: usize = 2000;
 
 /// Validates title length. Rejects inputs that are empty or too long
 pub fn validate_title(title: String) -> Result<String, CoreError> {
@@ -9,11 +9,11 @@ pub fn validate_title(title: String) -> Result<String, CoreError> {
 
     if trimmed_title.chars().count() > TITLE_MAX {
         return Err(CoreError::Validation { 
-            field: String::from("Title"), rule: String::from("Title is too long. Must not be over 120 characters in length.") 
+            field: "title".to_string(), rule: ValidationRule::TooLong
         });
     } else if trimmed_title.chars().count() == 0 {
         return Err(CoreError::Validation { 
-            field: String::from("Title"), rule: String::from("Title is empty.") 
+            field: "title".to_string(), rule: ValidationRule::TooLong
         });
     }
 
@@ -26,7 +26,7 @@ pub fn validate_description(desc: String) -> Result<Option<String>, CoreError> {
 
     if trimmed_desc.chars().count() > DESCRIPTION_MAX {
         return Err(CoreError::Validation { 
-            field: String::from("Description"), rule: String::from("Description is too long. Must not be over 2000 characters in length.") 
+            field: "description".to_string(), rule: ValidationRule::TooLong
         });
     } else if trimmed_desc.chars().count() == 0 {
         return Ok(None)
