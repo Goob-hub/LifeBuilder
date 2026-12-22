@@ -1,5 +1,5 @@
 use std::fs::create_dir_all;
-use reflect_store::{aspirations::SqliteAspirationRepo, db::{connect, migrate}};
+use reflect_store::{aspirations::SqliteAspirationRepo, db::{connect, migrate}, habits::SqliteHabitRepo};
 use tauri::{Manager, async_runtime::block_on};
 use commands::aspiration::{create_aspiration, list_aspirations, get_aspiration, update_aspiration, archive_aspiration, unarchive_aspiration, delete_aspiration};
 
@@ -19,7 +19,8 @@ pub fn run() {
 
             block_on(migrate(&pool))?;
 
-            app.manage(SqliteAspirationRepo::new(pool));
+            app.manage(SqliteAspirationRepo::new(pool.clone()));
+            app.manage(SqliteHabitRepo::new(pool.clone()));
 
             Ok(())
 

@@ -3,7 +3,7 @@ use sqlx::{SqlitePool, query, query_as};
 use reflect_core::aspirations::{Aspiration, AspirationRepo};
 use reflect_core::error::CoreError::{self};
 
-use crate::convert::timestamp_to_sql;
+use crate::convert::{timestamp_from_sql, timestamp_to_sql};
 
 #[derive(sqlx::FromRow)]
 struct AspirationRow {
@@ -36,10 +36,10 @@ impl TryFrom<AspirationRow> for Aspiration {
             id: row.id.parse().map_err(storage_err)?,
             title: row.title,
             description: row.description,
-            created_at: row.created_at.parse().map_err(storage_err)?,
-            updated_at: row.updated_at.parse().map_err(storage_err)?,
-            deleted_at: row.deleted_at.map(|string| string.parse()).transpose().map_err(storage_err)?,
-            archived_at: row.archived_at.map(|string| string.parse()).transpose().map_err(storage_err)?,
+            created_at: timestamp_from_sql(&row.created_at)?,
+            updated_at: timestamp_from_sql(&row.updated_at)?,
+            deleted_at: row.deleted_at.map(|string| timestamp_from_sql(&string)).transpose()?,
+            archived_at: row.archived_at.map(|string| timestamp_from_sql(&string)).transpose()?,
         };
         
         Ok(aspiration)
